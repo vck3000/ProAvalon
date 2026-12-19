@@ -19,8 +19,19 @@ export type ReadyPromptResultCallback = (
 ) => void;
 
 export class ReadyPrompt {
-  // 10 seconds in milliseconds
+  // 10 seconds in milliseconds. This is what's shown to, and counted down
+  // by, the client.
   private timeout = 10 * 1000;
+
+  // The server's own deadline starts the instant createReadyPrompt() runs,
+  // before the prompt has even reached the client, and a reply has to
+  // travel all the way back afterwards. Without this grace period, any
+  // player whose round-trip latency exceeds their slack on the client-side
+  // countdown has their genuine, within-their-own-visible-countdown Accept
+  // silently dropped, because the server has already timed the prompt out
+  // and discarded it by the time the reply arrives. This buffer absorbs
+  // ordinary network latency without changing what the client sees.
+  private serverGracePeriod = 3 * 1000;
 
   private prompts: Map<number, SingleReadyPrompt> = new Map();
   private nextPromptId = 0;
@@ -54,7 +65,7 @@ export class ReadyPrompt {
     setTimeout(() => {
       singleReadyPrompt.timedOut();
       this.prompts.delete(currentPromptId);
-    }, this.timeout);
+    }, this.timeout + this.serverGracePeriod);
 
     this.nextPromptId++;
   }
