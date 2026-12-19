@@ -382,11 +382,9 @@ class Game extends Room {
   startGame(options: string[]) {
     if (
       this.socketsOfPlayers.length < 5 ||
-      this.socketsOfPlayers.length > 10 ||
-      this.gamePlayerLeftDuringReady === true
+      this.socketsOfPlayers.length > 10
     ) {
       this.canJoin = true;
-      this.gamePlayerLeftDuringReady = false;
       return false;
     }
     this.startGameTime = new Date();
