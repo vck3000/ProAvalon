@@ -114,4 +114,29 @@ describe('Room: disconnect during a pending ready-check', () => {
     // Every actual seated human accepted -- the game must start.
     expect(game.gameStarted).toBe(true);
   });
+
+  it('still blocks a present player from voluntarily standing up mid-ready-check', () => {
+    // Host clicks "Start Game": fires a ready-check to the 5 seated players.
+    game.hostTryStartGame([], GameMode.AVALON, timeouts, false);
+
+    // p2 is still connected and present, but clicks "stand up" (without
+    // leaving the room) while the ready-check is pending. Unlike a
+    // disconnect/leave, they can still answer the prompt, so this must
+    // stay blocked -- the lockJoin guard on playerStandUp is untouched by
+    // the playerLeaveRoom fix above.
+    game.playerStandUp(testSockets[2]);
+    expect(game.socketsOfPlayers).toContain(testSockets[2]);
+
+    // The ready-check still resolves normally once everyone (including the
+    // player who tried to stand up) answers.
+    const promptId = latestPrompt(0).promptId;
+    reply(0, promptId, true);
+    reply(1, promptId, true);
+    reply(2, promptId, true);
+    reply(3, promptId, true);
+    reply(4, promptId, true);
+
+    jest.advanceTimersByTime(15_000);
+    expect(game.gameStarted).toBe(true);
+  });
 });
