@@ -233,9 +233,17 @@ class Room {
       return;
     }
 
-    // Grab their index
+    this.removeFromSocketsOfPlayers(socket);
+  }
+
+  // Removes a player from the seated player list, bypassing lockJoin.
+  // Used when a player disconnects or leaves the room entirely: their
+  // socket can never reply to a pending ready-prompt, so it must not be
+  // left stuck in socketsOfPlayers once lockJoin clears, or every future
+  // ready-check in this room will time out waiting on a reply that can
+  // never come.
+  removeFromSocketsOfPlayers(socket) {
     const index = this.socketsOfPlayers.indexOf(socket);
-    // If they are on the list of sockets of players,
     if (index !== -1) {
       this.socketsOfPlayers.splice(index, 1);
       this.updateRoomPlayers();
@@ -244,7 +252,7 @@ class Room {
 
   playerLeaveRoom(socket) {
     // In case they were sitting down, remove them
-    this.playerStandUp(socket);
+    this.removeFromSocketsOfPlayers(socket);
 
     // Remove them from all sockets
     const index = this.allSockets.indexOf(socket);
