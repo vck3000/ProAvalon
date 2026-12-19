@@ -380,13 +380,8 @@ class Game extends Room {
 
   // start game
   startGame(options: string[]) {
-    if (
-      this.socketsOfPlayers.length < 5 ||
-      this.socketsOfPlayers.length > 10 ||
-      this.gamePlayerLeftDuringReady === true
-    ) {
+    if (this.socketsOfPlayers.length < 5 || this.socketsOfPlayers.length > 10) {
       this.canJoin = true;
-      this.gamePlayerLeftDuringReady = false;
       return false;
     }
     this.startGameTime = new Date();
