@@ -115,6 +115,32 @@ describe('Room: disconnect during a pending ready-check', () => {
     expect(game.gameStarted).toBe(true);
   });
 
+  it('unlocks the room when everyone accepts but a player leaves too late to fail the check', () => {
+    game.hostTryStartGame([], GameMode.AVALON, timeouts, false);
+    const roundOnePromptId = latestPrompt(0).promptId;
+
+    // p4 accepts and then disconnects before the others have answered, so the
+    // ready-check still succeeds but only 4 players remain seated.
+    reply(4, roundOnePromptId, true);
+    game.playerLeaveRoom(testSockets[4]);
+    reply(0, roundOnePromptId, true);
+    reply(1, roundOnePromptId, true);
+    reply(2, roundOnePromptId, true);
+    reply(3, roundOnePromptId, true);
+
+    jest.advanceTimersByTime(15_000);
+    expect(game.gameStarted).not.toBe(true);
+
+    game.playerSitDown(testSockets[5]);
+    game.hostTryStartGame([], GameMode.AVALON, timeouts, false);
+
+    const roundTwoPromptId = latestPrompt(0).promptId;
+    [0, 1, 2, 3, 5].forEach((i) => reply(i, roundTwoPromptId, true));
+    jest.advanceTimersByTime(15_000);
+
+    expect(game.gameStarted).toBe(true);
+  });
+
   it('still blocks a present player from voluntarily standing up mid-ready-check', () => {
     // Host clicks "Start Game": fires a ready-check to the 5 seated players.
     game.hostTryStartGame([], GameMode.AVALON, timeouts, false);

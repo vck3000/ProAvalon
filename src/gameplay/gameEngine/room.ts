@@ -676,19 +676,19 @@ class Room {
         acceptedUsernames: string[],
         rejectedUsernames: string[],
       ): void => {
-        if (success) {
-          this.startGame(this.options);
-        } else {
-          this.getSocketsOfSpectators().forEach((sock) => {
-            sock.emit('spec-game-starting-finished', null);
-          });
-
-          for (const rejectedUsername of rejectedUsernames) {
-            this.sendText(`${rejectedUsername} is not ready.`, 'server-text');
-          }
-
-          this.lockJoin = false;
+        if (success && this.startGame(this.options) !== false) {
+          return;
         }
+
+        this.getSocketsOfSpectators().forEach((sock) => {
+          sock.emit('spec-game-starting-finished', null);
+        });
+
+        for (const rejectedUsername of rejectedUsernames) {
+          this.sendText(`${rejectedUsername} is not ready.`, 'server-text');
+        }
+
+        this.lockJoin = false;
       },
     );
   }
