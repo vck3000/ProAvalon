@@ -380,10 +380,7 @@ class Game extends Room {
 
   // start game
   startGame(options: string[]) {
-    if (
-      this.socketsOfPlayers.length < 5 ||
-      this.socketsOfPlayers.length > 10
-    ) {
+    if (this.socketsOfPlayers.length < 5 || this.socketsOfPlayers.length > 10) {
       this.canJoin = true;
       return false;
     }
