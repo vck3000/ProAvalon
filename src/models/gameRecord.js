@@ -13,6 +13,7 @@ const gameRecordSchema = new mongoose.Schema({
 
   gameMode: String,
   anonymousMode: Boolean,
+  hasProvisionalRole: Boolean,
 
   botUsernames: [String],
 

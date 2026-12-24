@@ -1116,14 +1116,20 @@ function messageCommand(data) {
 
   if (adminCommands[data.command] && isAdmin(this.request.user.username)) {
     adminCommands[data.command].run(data.args, this, ioGlobal);
-  } else if (modCommands[data.command] && ModStore.isRole(this.request.user.username)) {
+  } else if (
+    modCommands[data.command] &&
+    ModStore.isRole(this.request.user.username)
+  ) {
     modCommands[data.command].run(data.args, this, ioGlobal);
   } else if (
     percivalCommands[data.command] &&
     PercivalStore.isRole(this.request.user.username)
   ) {
     dataToSend = percivalCommands[data.command].run(data.args, this, ioGlobal);
-  } else if (TOCommands[data.command] && TOStore.isRole(this.request.user.username)) {
+  } else if (
+    TOCommands[data.command] &&
+    TOStore.isRole(this.request.user.username)
+  ) {
     dataToSend = TOCommands[data.command].run(data.args, this, ioGlobal);
   } else if (userCommands[data.command]) {
     dataToSend = userCommands[data.command].run(data.args, this, ioGlobal);
@@ -1385,8 +1391,19 @@ function newRoom(dataObj) {
       incrementNextRoomId();
     }
 
-    const privateRoom = dataObj.newRoomPassword !== '';
-    const rankedRoom = dataObj.ranked === 'ranked' && !privateRoom;
+    const privateRoom =
+      typeof dataObj.newRoomPassword === 'string' &&
+      dataObj.newRoomPassword.trim().length > 0;
+
+    if (dataObj.ranked === 'ranked' && privateRoom) {
+      sendReplyToCommand(
+        this,
+        'Ranked rooms cannot have a password. Remove the password or select unranked.',
+      );
+      return;
+    }
+
+    const rankedRoom = dataObj.ranked === 'ranked';
 
     const roomConfig = new RoomConfig(
       this.request.user.username,
@@ -1530,6 +1547,7 @@ function startGame(data) {
   const gameMode = data.gameMode;
   const anonymousMode = data.anonymousMode;
   const timeoutsStr = data.timeouts;
+  const hasProvisionalRole = data.hasProvisionalRole;
 
   // start the game
   if (gameMode === null || gameMode === undefined) {
@@ -1563,14 +1581,34 @@ function startGame(data) {
     rooms[this.request.user.inRoomId] &&
     rooms[this.request.user.inRoomId].host === this.request.user.username
   ) {
-    rooms[this.request.user.inRoomId].configureTimeouts(timeouts);
-    rooms[this.request.user.inRoomId].configureAnonymousMode(anonymousMode);
-    rooms[this.request.user.inRoomId].hostTryStartGame(
-      options,
-      gameMode,
-      timeouts,
-      anonymousMode,
-    );
+    const room = rooms[this.request.user.inRoomId];
+
+    // Ranked games cannot include Melron or Moregano.
+    if (
+      room.gameConfig.roomConfig.ranked &&
+      Array.isArray(options) &&
+      options.some((role) => ['Melron', 'Moregano', 'MordredAssassin', 'Hitberon'].includes(String(role)))
+    ) {
+      this.emit(
+        'danger-alert',
+        'Ranked games cannot include Melron, Moregano, MordredAssassin, or Hitberon.',
+      );
+      return;
+    }
+
+    // Ranked games cannot have a password.
+    if (
+      room.gameConfig.roomConfig.ranked &&
+      room.gameConfig.roomConfig.newRoomPassword
+    ) {
+      this.emit('danger-alert', 'Password-protected games cannot be ranked.');
+      return;
+    }
+
+    room.configureTimeouts(timeouts);
+    room.configureAnonymousMode(anonymousMode);
+    room.configureHasProvisionalRole(hasProvisionalRole);
+    room.hostTryStartGame(options, gameMode, timeouts, anonymousMode, hasProvisionalRole);
   }
 }
 

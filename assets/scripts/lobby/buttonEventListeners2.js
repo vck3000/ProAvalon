@@ -49,7 +49,24 @@ async function greenButtonFunction() {
 
   if (isSpectator === true) {
     socket.emit('join-game', roomId);
-  } else if (gameStarted === false) {
+    } else if (gameStarted === false) {
+      const ranked = $($('.rankedSelect')[0]).val() === 'ranked';
+      const selectedRoles = getOptions();
+
+      const provisionalRoles = ['Melron', 'Moregano', 'MordredAssassin', 'Hitberon'];
+      const hasProvisionalRole = selectedRoles.some((role) =>
+        provisionalRoles.includes(role)
+      );
+
+      if (ranked && hasProvisionalRole) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Invalid ranked game',
+          text: 'Ranked games cannot include Melron, Moregano, MordredAssassin, or Hitberon.',
+        });
+        return;
+      }
+
     const startGameData = {
       options: getOptions(),
       gameMode: $($('.gameModeSelect')[1]).val(),
@@ -59,6 +76,7 @@ async function greenButtonFunction() {
         assassination: ((parseInt($('#startGameOptionsAssassinationPhaseTimeoutMin').val()) * 60 + parseInt($('#startGameOptionsAssassinationPhaseTimeoutSec').val())) * 1000).toString(),
       },
       anonymousMode: $('#startGameOptionsAnonymousMode')[0].checked,
+      hasProvisionalRole: hasProvisionalRole,
     };
     socket.emit('startGame', startGameData);
   } else if (await confirmUserClick('yes')) {
@@ -185,6 +203,18 @@ $('#newRoom').on('click', (data) => {
 
 $('#createNewRoomButton').on('click', (data) => {
   if (!gameModesLoaded) {
+    return;
+  }
+
+  const ranked = $($('.rankedSelect')[1]).val() === 'ranked';
+  const password = $('#newRoomPassword').val().trim();
+
+  if (ranked && password.length > 0) {
+    Swal.fire({
+      icon: 'error',
+      title: 'Invalid lobby settings',
+      text: 'Ranked lobbies cannot have a password.',
+    });
     return;
   }
 
