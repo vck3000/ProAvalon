@@ -132,6 +132,7 @@ var getDatesString = function(time) {
             <% } %>
         </div>
 
+        <div style="margin-bottom: 20px;"></div>
 
         <% if(userData.hideStats){ %>
             <div class="row">
@@ -141,13 +142,26 @@ var getDatesString = function(time) {
             </div>
         <% } else { %>
             <div class="row">
-              <div class="col-xs-12">
-                  <ul class="nav nav-tabs" id="statsTabs">
-                      <li class="active">
-                          <a href="#" data-game-size="overall">Overall</a>
-                      </li>
-                  </ul>
-              </div>
+                <div class="col-xs-12">
+                    <ul class="nav nav-tabs" id="statsTypeTabs">
+                        <li class="active">
+                            <a href="#" data-stats-type="regular">Regular</a>
+                        </li>
+                        <li>
+                            <a href="#" data-stats-type="provisional">Provisional Role</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-xs-12">
+                    <ul class="nav nav-tabs" id="statsTabs">
+                        <li class="active">
+                            <a href="#" data-game-size="overall">Overall</a>
+                        </li>
+                    </ul>
+                </div>
             </div>
             <br>
 
@@ -298,23 +312,38 @@ var getDatesString = function(time) {
         roleAlliances = response.roleAlliances;
 
         if (!userData.hideStats) {
-          drawCharts();
+          drawCharts('overall', 'regular');
         }
       }
     };
     xmlhttp.send();
   });
 
+  
   var myChart = null;
+  var selectedStatsType = 'regular';
+  var selectedGameSize = 'overall';
 
-  function drawCharts(selectedGameSize = 'overall') {
-      var roleStats = userData.roleStats || {};
+  function drawCharts(
+      gameSize = selectedGameSize,
+      statsType = selectedStatsType
+  ) {
+      selectedGameSize = gameSize;
+      selectedStatsType = statsType;
+
+      var isProvisional = statsType === 'provisional';
+
+      // Choose the appropriate role-statistics dataset.
+      var roleStats = isProvisional
+          ? (userData.roleStatsProvisional || {})
+          : (userData.roleStats || {});
+
       var blue1 = 'rgba(54, 162, 235, 0.3)';
       var blueBorder = 'rgba(54, 162, 235, 1)';
       var red1 = 'rgba(255, 99, 132, 0.3)';
       var redBorder = 'rgba(255, 99, 132, 1)';
 
-      // Capture the original values for fields available only overall.
+      // Preserve fields that have no provisional equivalent.
       if (!window.overallProfileStats) {
           window.overallProfileStats = {
               timePlayed: $('#statTimePlayed').text().trim(),
@@ -322,12 +351,18 @@ var getDatesString = function(time) {
           };
       }
 
-      // Create the tab for each game size.
+      // Update the outer tabs.
+      $('#statsTypeTabs li').removeClass('active');
+      $('#statsTypeTabs a[data-stats-type="' + statsType + '"]')
+          .parent()
+          .addClass('active');
+
+      // Rebuild game-size tabs for the selected dataset.
       var $tabs = $('#statsTabs');
       $tabs.empty();
 
       $('<li>')
-          .addClass(selectedGameSize === 'overall' ? 'active' : '')
+          .toggleClass('active', gameSize === 'overall')
           .append(
               $('<a>')
                   .attr('href', '#')
@@ -336,54 +371,59 @@ var getDatesString = function(time) {
           )
           .appendTo($tabs);
 
-      Object.keys(roleStats).sort(function (a, b) {
-          return Number(a) - Number(b);
-      }).forEach(function (gameSize) {
-          var label = /^\d+$/.test(gameSize)
-              ? gameSize + ' players'
-              : gameSize;
+      Object.keys(roleStats)
+          .sort(function (a, b) {
+              return Number(a) - Number(b);
+          })
+          .forEach(function (size) {
+              var label = /^\d+$/.test(size)
+                  ? size + ' players'
+                  : size;
 
-          $('<li>')
-              .addClass(selectedGameSize === gameSize ? 'active' : '')
-              .append(
-                  $('<a>')
-                      .attr('href', '#')
-                      .attr('data-game-size', gameSize)
-                      .text(label)
-              )
-              .appendTo($tabs);
-      });
+              $('<li>')
+                  .toggleClass('active', gameSize === size)
+                  .append(
+                      $('<a>')
+                          .attr('href', '#')
+                          .attr('data-game-size', size)
+                          .text(label)
+                  )
+                  .appendTo($tabs);
+          });
 
-      // Select the relevant role statistics.
+      // Get role statistics for the selected game size.
       var selectedRoleStats = {};
 
-      if (selectedGameSize === 'overall') {
-          // Combine role statistics across all game sizes.
-          for (var gameSize in roleStats) {
-              if (!Object.prototype.hasOwnProperty.call(roleStats, gameSize)) {
+      if (gameSize === 'overall') {
+          // Aggregate role statistics across all game sizes.
+          for (var size in roleStats) {
+              if (!Object.prototype.hasOwnProperty.call(roleStats, size)) {
                   continue;
               }
 
-              for (var role in roleStats[gameSize]) {
+              for (var role in roleStats[size]) {
                   if (!Object.prototype.hasOwnProperty.call(
-                      roleStats[gameSize], role
+                      roleStats[size], role
                   )) {
                       continue;
                   }
 
                   if (!selectedRoleStats[role]) {
-                      selectedRoleStats[role] = { wins: 0, losses: 0 };
+                      selectedRoleStats[role] = {
+                          wins: 0,
+                          losses: 0
+                      };
                   }
 
                   selectedRoleStats[role].wins +=
-                      Number(roleStats[gameSize][role].wins) || 0;
+                      Number(roleStats[size][role].wins) || 0;
 
                   selectedRoleStats[role].losses +=
-                      Number(roleStats[gameSize][role].losses) || 0;
+                      Number(roleStats[size][role].losses) || 0;
               }
           }
       } else {
-          selectedRoleStats = roleStats[selectedGameSize] || {};
+          selectedRoleStats = roleStats[gameSize] || {};
       }
 
       // Calculate statistics for the selected view.
@@ -419,13 +459,31 @@ var getDatesString = function(time) {
           }
       }
 
-      // Overall totals already exist on userData and are authoritative.
-      if (selectedGameSize === 'overall') {
-          wins = Number(userData.totalWins) || 0;
-          losses = Number(userData.totalLosses) || 0;
+      // Use authoritative totals for the Overall tab.
+      if (gameSize === 'overall') {
+          wins = Number(
+              isProvisional
+                  ? userData.totalWinsProvisional
+                  : userData.totalWins
+          ) || 0;
 
-          resistanceWins = Number(userData.totalResWins) || 0;
-          resistanceLosses = Number(userData.totalResLosses) || 0;
+          losses = Number(
+              isProvisional
+                  ? userData.totalLossesProvisional
+                  : userData.totalLosses
+          ) || 0;
+
+          resistanceWins = Number(
+              isProvisional
+                  ? userData.totalResWinsProvisional
+                  : userData.totalResWins
+          ) || 0;
+
+          resistanceLosses = Number(
+              isProvisional
+                  ? userData.totalResLossesProvisional
+                  : userData.totalResLosses
+          ) || 0;
 
           spyWins = wins - resistanceWins;
           spyLosses = losses - resistanceLosses;
@@ -442,7 +500,8 @@ var getDatesString = function(time) {
       $('#statLosses').text(losses);
       $('#statWinRate').text(winRate + '%');
 
-      if (selectedGameSize === 'overall') {
+      // Rating and time played have no provisional equivalents.
+      if (gameSize === 'overall') {
           $('#statTimePlayed').text(
               window.overallProfileStats.timePlayed
           );
@@ -456,9 +515,16 @@ var getDatesString = function(time) {
 
       // Build the chart.
       var labels = ['Overall Resistance', 'Overall Spy'];
+
       var stats = [
-          { wins: resistanceWins, losses: resistanceLosses },
-          { wins: spyWins, losses: spyLosses }
+          {
+              wins: resistanceWins,
+              losses: resistanceLosses
+          },
+          {
+              wins: spyWins,
+              losses: spyLosses
+          }
       ];
 
       var data = [
@@ -468,6 +534,7 @@ var getDatesString = function(time) {
                   (resistanceWins + resistanceLosses) * 100
               )
               : 0,
+
           spyWins + spyLosses
               ? Math.floor(
                   spyWins / (spyWins + spyLosses) * 100
@@ -490,9 +557,15 @@ var getDatesString = function(time) {
           var roleGames = roleWins + roleLosses;
 
           labels.push(capitalizeFirstLetter(role));
-          stats.push({ wins: roleWins, losses: roleLosses });
+          stats.push({
+              wins: roleWins,
+              losses: roleLosses
+          });
+
           data.push(
-              roleGames ? Math.floor(roleWins / roleGames * 100) : 0
+              roleGames
+                  ? Math.floor(roleWins / roleGames * 100)
+                  : 0
           );
 
           var alliance = roleAlliances[role] ||
@@ -535,6 +608,7 @@ var getDatesString = function(time) {
               callbacks: {
                   label: function (tooltipItem, chartData) {
                       var i = tooltipItem.index;
+
                       return chartData.labels[i] + ': ' +
                           chartData.datasets[0].data[i] + '% [' +
                           stats[i].wins + 'W/' +
@@ -562,20 +636,21 @@ var getDatesString = function(time) {
   }
 
   // Handle tab selection.
+  $(document).on('click', '#statsTypeTabs a', function (e) {
+      e.preventDefault();
+
+      var statsType = String($(this).attr('data-stats-type'));
+
+      drawCharts('overall', statsType);
+  });
+
   $(document).on('click', '#statsTabs a', function (e) {
       e.preventDefault();
 
       var gameSize = String($(this).attr('data-game-size'));
 
-      $('#statsTabs li').removeClass('active');
-      $(this).parent().addClass('active');
-
-      drawCharts(gameSize);
+      drawCharts(gameSize, selectedStatsType);
   });
-
-  function capitalizeFirstLetter(string) {
-    return string.charAt(0).toUpperCase() + string.slice(1);
-  }
 
 </script>
 <% } %>

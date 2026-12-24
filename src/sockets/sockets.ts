@@ -1585,7 +1585,7 @@ function startGame(data) {
 
     // Ranked games cannot include Melron or Moregano.
     if (
-      room.gameConfig.roomConfig.ranked &&
+      room.ranked &&
       Array.isArray(options) &&
       options.some((role) => ['Melron', 'Moregano', 'MordredAssassin', 'Hitberon'].includes(String(role)))
     ) {
@@ -1598,8 +1598,8 @@ function startGame(data) {
 
     // Ranked games cannot have a password.
     if (
-      room.gameConfig.roomConfig.ranked &&
-      room.gameConfig.roomConfig.newRoomPassword
+      room.ranked &&
+      room.newRoomPassword
     ) {
       this.emit('danger-alert', 'Password-protected games cannot be ranked.');
       return;
