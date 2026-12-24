@@ -64,6 +64,10 @@ const UserSchema = new mongoose.Schema<IUser>({
     type: Number,
     default: 0,
   },
+  totalGamesPlayedProvisional: {
+    type: Number,
+    default: 0,
+  },
 
   totalWins: {
     type: Number,
@@ -82,6 +86,23 @@ const UserSchema = new mongoose.Schema<IUser>({
     default: 0,
   },
 
+  totalWinsProvisional: {
+    type: Number,
+    default: 0,
+  },
+  totalResWinsProvisional: {
+    type: Number,
+    default: 0,
+  },
+  totalLossesProvisional: {
+    type: Number,
+    default: 0,
+  },
+  totalResLossesProvisional: {
+    type: Number,
+    default: 0,
+  },
+
   playerRating: {
     // currently elo, possible change in future
     type: Number,
@@ -93,6 +114,11 @@ const UserSchema = new mongoose.Schema<IUser>({
   },
 
   winsLossesGameSizeBreakdown: {
+    type: Object,
+    default: {},
+  },
+
+  winsLossesGameSizeBreakdownProvisional: {
     type: Object,
     default: {},
   },
@@ -118,6 +144,11 @@ const UserSchema = new mongoose.Schema<IUser>({
   // since there are a limited amount of roles, and each role
   // only has one Number attached to it
   roleStats: {
+    type: Object,
+    default: {},
+  },
+
+  roleStatsProvisional: {
     type: Object,
     default: {},
   },

@@ -842,12 +842,18 @@ router.get('/ajax/profile/getProfileData/:profileUsername', (req, res) => {
 
       if (!foundUser.hideStats) {
         sendUserData.totalGamesPlayed = foundUser.totalGamesPlayed;
+        sendUserData.totalGamesPlayedProvisional = foundUser.totalGamesPlayedProvisional;
         sendUserData.totalWins = foundUser.totalWins;
+        sendUserData.totalWinsProvisional = foundUser.totalWinsProvisional;
         sendUserData.totalLosses = foundUser.totalLosses;
+        sendUserData.totalLossesProvisional = foundUser.totalLossesProvisional;
         sendUserData.totalTimePlayed = foundUser.totalTimePlayed;
         sendUserData.roleStats = foundUser.roleStats;
+        sendUserData.roleStatsProvisional = foundUser.roleStatsProvisional;
         sendUserData.totalResWins = foundUser.totalResWins;
+        sendUserData.totalResWinsProvisional = foundUser.totalResWinsProvisional;
         sendUserData.totalResLosses = foundUser.totalResLosses;
+        sendUserData.totalResLossesProvisional = foundUser.totalResLossesProvisional;
       }
 
       res

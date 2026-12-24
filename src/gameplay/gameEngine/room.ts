@@ -604,6 +604,7 @@ class Room {
     gameMode: string,
     timeouts: Timeouts,
     anonymousMode: boolean,
+    hasProvisionalRole: boolean,
   ) {
     if (this.gameStarted === true) {
       return false;
@@ -652,6 +653,7 @@ class Room {
       timeouts.assassination,
     )}`;
     rolesInStr += `<br>Anonymous mode: ${anonymousMode}`;
+    rolesInStr += `<br>Provisional roles: ${hasProvisionalRole}`;
 
     this.sendText('The game is starting!', 'gameplay-text');
 
